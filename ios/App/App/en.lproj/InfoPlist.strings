@@ -1,0 +1,3 @@
+NSCameraUsageDescription = "BonTresor uses the camera to scan receipts and barcodes. The images stay on your device.";
+NSPhotoLibraryUsageDescription = "BonTresor imports receipt photos you select. The images stay on your device.";
+NSFaceIDUsageDescription = "Use Face ID to unlock your receipts.";

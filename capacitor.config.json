@@ -1,0 +1,8 @@
+{
+  "appId": "de.lumvero.bontresor",
+  "appName": "BonTresor",
+  "webDir": "www",
+  "backgroundColor": "#0F1513",
+  "ios": { "contentInset": "never", "backgroundColor": "#0F1513", "scrollEnabled": false, "webContentsDebuggingEnabled": false },
+  "plugins": { "SplashScreen": { "launchAutoHide": true, "launchShowDuration": 400, "launchFadeOutDuration": 250, "backgroundColor": "#0F1513", "showSpinner": false } }
+}

@@ -1,0 +1,57 @@
+name: iOS Build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+    inputs:
+      upload: { description: 'Signieren und zu App Store Connect hochladen', type: boolean, default: false }
+      video: { description: 'Vorschauvideos im Simulator aufnehmen', type: boolean, default: false }
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1)" && xcodebuild -version
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build && npx cap sync ios
+      - name: Simulator-Build, Start auf iPhone und iPad, Selbsttest
+        run: bash ci/sim.sh
+        env:
+          VIDEO: ${{ inputs.video && '1' || '0' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: simulator, path: out/, retention-days: 7 }
+
+  upload:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && inputs.upload
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1)" && xcodebuild -version
+      - run: npm ci --no-audit --no-fund && npm run build && npx cap sync ios
+      - name: Archivieren, signieren, hochladen
+        run: bash ci/release.sh
+        env:
+          TEAM_ID: LQKSXQ4KHR
+          BUILD_NR: ${{ github.run_number }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DIST_P12_B64: ${{ secrets.DIST_P12_B64 }}
+          DIST_P12_PASS: ${{ secrets.DIST_P12_PASS }}
+          PROFILE_B64: ${{ secrets.PROFILE_B64 }}
+          PROFILE_UUID: ${{ secrets.PROFILE_UUID }}
