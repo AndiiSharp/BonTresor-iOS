@@ -30,7 +30,7 @@ sleep 25
 FAIL=0
 for P in "iPhone:$PHONE" "iPad:$PAD"; do
   U="${P#*:}"; K="${P%%:*}"; xcrun simctl io "$U" screenshot "$OUT/$K-start.png" > /dev/null 2>&1 || true
-  xcrun simctl spawn "$U" launchctl list | grep -q "$BID" && echo "OK: laeuft auf $K" || { echo "FEHLER: $K abgestuerzt"; FAIL=1; }
+  xcrun simctl spawn "$U" launchctl list | grep "$BID" > /dev/null && echo "OK: laeuft auf $K" || { echo "FEHLER: $K abgestuerzt"; FAIL=1; }
   xcrun simctl terminate "$U" "$BID" || true
 done
 [ $FAIL = 0 ] || exit 1

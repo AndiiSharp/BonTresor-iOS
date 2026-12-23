@@ -109,7 +109,7 @@ public class BonNative: CAPPlugin, CAPBridgedPlugin, VNDocumentCameraViewControl
         }
     }
 
-    private static func format(_ s: VNBarcodeSymbology) -> String {
+    nonisolated private static func format(_ s: VNBarcodeSymbology) -> String {
         switch s {
         case .ean13: return "EAN_13"
         case .ean8: return "EAN_8"
