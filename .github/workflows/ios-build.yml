@@ -9,7 +9,8 @@ on:
       upload: { description: 'Signieren und zu App Store Connect hochladen', type: boolean, default: false }
       video: { description: 'Vorschauvideos im Simulator aufnehmen', type: boolean, default: false }
       only_upload: { description: 'Nur hochladen (Code bereits geprueft)', type: boolean, default: false }
-      runner: { description: 'Mac-Typ', type: choice, default: macos-26, options: [macos-26, macos-26-intel, macos-15, macos-15-intel] }
+      upload_runner: { description: 'Mac-Typ fuer den Store-Upload (iOS-27-SDK)', type: choice, default: xcode-27, options: [xcode-27, macos-26, macos-26-intel] }
+      runner: { description: 'Mac-Typ', type: choice, default: macos-26, options: [macos-26, xcode-27, macos-26-intel, macos-15, macos-15-intel] }
 
 permissions:
   contents: read
@@ -38,7 +39,7 @@ jobs:
   upload:
     needs: test
     if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.upload && (needs.test.result == 'success' || inputs.only_upload) }}
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    runs-on: ${{ inputs.upload_runner || 'xcode-27' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
