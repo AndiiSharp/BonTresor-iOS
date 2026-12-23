@@ -26,7 +26,7 @@ for U in "$PHONE" "$PAD"; do
   xcrun simctl status_bar "$U" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
   xcrun simctl install "$U" "$APP"; xcrun simctl launch "$U" "$BID" > /dev/null
 done
-sleep 25
+sleep 45
 FAIL=0
 for P in "iPhone:$PHONE" "iPad:$PAD"; do
   U="${P#*:}"; K="${P%%:*}"; xcrun simctl io "$U" screenshot "$OUT/$K-start.png" > /dev/null 2>&1 || true
