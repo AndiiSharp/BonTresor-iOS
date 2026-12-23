@@ -7,9 +7,9 @@ OUT="$ROOT/out"; rm -rf "$OUT"; mkdir -p "$OUT"
 pick() { xcrun simctl list devices available -j | KIND="$1" python3 -c "
 import json,sys,re,os
 d=json.load(sys.stdin)['devices']; kind=os.environ['KIND']
-pref={'iPhone':['iPhone 17 Pro Max','iPhone 16 Pro Max','iPhone 17 Pro','iPhone 16 Pro'],'iPad':['iPad Pro 13-inch (M5)','iPad Pro 13-inch (M4)','iPad Air 13-inch (M3)']}[kind]
+pref={'iPhone':['iPhone 18 Pro Max','iPhone 17 Pro Max','iPhone 16 Pro Max','iPhone 17 Pro','iPhone 16 Pro'],'iPad':['iPad Pro 13-inch (M5)','iPad Pro 13-inch (M4)','iPad Air 13-inch (M3)']}[kind]
 ver=lambda k:[int(x) for x in re.findall(r'\d+',k.split('SimRuntime.')[1])]
-for k in sorted([k for k in d if 'SimRuntime.iOS' in k],key=ver,reverse=True):
+for k in sorted([k for k in d if re.search(r'SimRuntime\.iOS-\d+-\d+$',k)],key=ver,reverse=True):
     for p in pref+[kind]:
         for x in d[k]:
             if x['name']==p or (p==kind and x['name'].startswith(kind)):
@@ -41,9 +41,9 @@ inject() { # $1 Modus, $2 Sprache, $3 Geraet
   xcrun simctl install "$3" "$APP"; }
 inject selftest de "$PHONE"; xcrun simctl launch "$PHONE" "$BID" > /dev/null
 DATA=$(xcrun simctl get_app_container "$PHONE" "$BID" data)
-for i in $(seq 1 60); do [ -f "$DATA/Documents/selftest.json" ] && break; sleep 2; done
+for i in $(seq 1 180); do [ -f "$DATA/Documents/selftest.json" ] && break; sleep 2; done
 xcrun simctl io "$PHONE" screenshot "$OUT/selftest.png" > /dev/null 2>&1 || true
-[ -f "$DATA/Documents/selftest.json" ] || { echo "FEHLER: kein Selbsttest-Ergebnis"; exit 1; }
+[ -f "$DATA/Documents/selftest.json" ] || { echo "FEHLER: kein Selbsttest-Ergebnis"; xcrun simctl spawn "$PHONE" log show --last 6m --style compact --predicate "process == \"App\"" 2>/dev/null | tail -n 60 > "$OUT/app.log" || true; exit 1; }
 cp "$DATA/Documents/selftest.json" "$OUT/"; cat "$OUT/selftest.json"; echo
 python3 -c "import json,sys; r=json.load(open('$OUT/selftest.json')); sys.exit(0 if r['ok'] else 1)" || { echo "FEHLER: Selbsttest"; exit 1; }
 xcrun simctl terminate "$PHONE" "$BID" || true

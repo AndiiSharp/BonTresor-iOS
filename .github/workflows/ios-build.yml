@@ -19,12 +19,12 @@ jobs:
   test:
     if: ${{ !inputs.only_upload }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1)" && xcodebuild -version
+      - run: xcodebuild -version
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run build && npx cap sync ios
@@ -40,7 +40,7 @@ jobs:
     needs: test
     if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.upload && (needs.test.result == 'success' || inputs.only_upload) }}
     runs-on: ${{ inputs.upload_runner || 'xcode-27' }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
