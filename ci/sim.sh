@@ -34,16 +34,23 @@ for P in "iPhone:$PHONE" "iPad:$PAD"; do
   xcrun simctl terminate "$U" "$BID" || true
 done
 [ $FAIL = 0 ] || exit 1
+if [ "$VIDEO" != 1 ]; then xcrun simctl shutdown "$PAD" || true; fi
+# Unveraenderte App ein zweites Mal starten und nach Neuinstallation (wie bei einem Update) erneut
+shot() { xcrun simctl io "$PHONE" screenshot "$OUT/$1.png" > /dev/null 2>&1 || true; }
+LOGS="$OUT/logs"; mkdir -p "$LOGS"
+run() { SIMCTL_CHILD_OS_ACTIVITY_DT_MODE=1 xcrun simctl launch --terminate-running-process --stdout="$LOGS/$1.out" --stderr="$LOGS/$1.err" "$PHONE" "$BID" > /dev/null; }
+run neustart; sleep 25; shot neustart
+xcrun simctl terminate "$PHONE" "$BID" || true; xcrun simctl install "$PHONE" "$APP"; run update; sleep 25; shot update; xcrun simctl terminate "$PHONE" "$BID" || true
 cp "$APP/public/index.html" "$OUT/index.orig"
 inject() { # $1 Modus, $2 Sprache, $3 Geraet
   cp "$OUT/index.orig" "$APP/public/index.html"; { echo "window.DEMO={mode:'$1',lang:'$2'};"; cat "$ROOT/ci/demo.js"; } > "$APP/public/demo.js"
   perl -0pi -e 's#<head>#<head><script src="demo.js"></script>#' "$APP/public/index.html"; grep -q demo.js "$APP/public/index.html"
   xcrun simctl install "$3" "$APP"; }
-inject selftest de "$PHONE"; xcrun simctl launch "$PHONE" "$BID" > /dev/null
+inject selftest de "$PHONE"; run selbsttest
 DATA=$(xcrun simctl get_app_container "$PHONE" "$BID" data)
-for i in $(seq 1 180); do [ -f "$DATA/Documents/selftest.json" ] && break; sleep 2; done
+for i in $(seq 1 180); do [ $i = 20 ] && shot selbsttest-40s; [ -f "$DATA/Documents/selftest.json" ] && break; sleep 2; done
 xcrun simctl io "$PHONE" screenshot "$OUT/selftest.png" > /dev/null 2>&1 || true
-[ -f "$DATA/Documents/selftest.json" ] || { echo "FEHLER: kein Selbsttest-Ergebnis"; xcrun simctl spawn "$PHONE" log show --last 6m --style compact --predicate "process == \"App\"" 2>/dev/null | tail -n 60 > "$OUT/app.log" || true; exit 1; }
+[ -f "$DATA/Documents/selftest.json" ] || { echo "FEHLER: kein Selbsttest-Ergebnis"; xcrun simctl spawn "$PHONE" log show --last 6m --style compact --predicate "process == \"App\" OR process CONTAINS \"WebKit\"" 2>/dev/null | grep -iE "error|fail|crash|terminat|unrespons|jetsam" | tail -n 200 > "$OUT/app.log" || true; exit 1; }
 cp "$DATA/Documents/selftest.json" "$OUT/"; cat "$OUT/selftest.json"; echo
 python3 -c "import json,sys; r=json.load(open('$OUT/selftest.json')); sys.exit(0 if r['ok'] else 1)" || { echo "FEHLER: Selbsttest"; exit 1; }
 xcrun simctl terminate "$PHONE" "$BID" || true
