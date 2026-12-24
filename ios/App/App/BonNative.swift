@@ -27,14 +27,18 @@ public class BonNative: CAPPlugin, CAPBridgedPlugin, VNDocumentCameraViewControl
     private var pending: CAPPluginCall?
 
     @objc func features(_ call: CAPPluginCall) {
-        DispatchQueue.main.async {
+        // canEvaluatePolicy fragt einen Systemdienst ab und kann warten, deshalb nicht auf dem Hauptthread
+        DispatchQueue.global(qos: .userInitiated).async {
             let ctx = LAContext()
             let bio = ctx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
-            call.resolve([
-                "documents": VNDocumentCameraViewController.isSupported,
-                "codes": DataScannerViewController.isSupported,
-                "biometry": bio ? (ctx.biometryType == .faceID ? "Face ID" : "Touch ID") : "",
-            ])
+            let name = bio ? (ctx.biometryType == .faceID ? "Face ID" : "Touch ID") : ""
+            DispatchQueue.main.async {
+                call.resolve([
+                    "documents": VNDocumentCameraViewController.isSupported,
+                    "codes": DataScannerViewController.isSupported,
+                    "biometry": name,
+                ])
+            }
         }
     }
 

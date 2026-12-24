@@ -241,7 +241,7 @@ function onboarding() {
 
 // ---------- Start ----------
 (async () => {
-  await S.load(); if (q.get('theme')) db.settings.theme = q.get('theme'); lang(); theme(); if (S.native) { try { feat = await S.Bon.features(); } catch { /* aeltere Geraete */ } S.Bon.setPrivacy({ on: !!db.settings.privacy }).catch(() => {}); }
+  await S.load(); if (q.get('theme')) db.settings.theme = q.get('theme'); lang(); theme(); if (S.native) { /* darf den Start nie blockieren, auch wenn iOS nicht antwortet */ await Promise.race([S.Bon.features().then((f) => { feat = f; }, () => {}), new Promise((r) => setTimeout(r, 1500))]); S.Bon.setPrivacy({ on: !!db.settings.privacy }).catch(() => {}); }
   S.onReminder((id) => { const f = () => openDetail(id); if (st.locked) window.__after = f; else f(); });
   if (q.get('demo') && !db.receipts.length) await demo(); st.locked = !!db.settings.pinHash; if (st.locked) { lockScreen(); if (db.settings.bio) A.bio(); } else if (!db.settings.onboarded && !q.get('noonb')) onboarding(); else render(true); S.schedule(); window.BT.ready = true;
 })();
