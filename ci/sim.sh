@@ -39,8 +39,17 @@ if [ "$VIDEO" != 1 ]; then xcrun simctl shutdown "$PAD" || true; fi
 shot() { xcrun simctl io "$PHONE" screenshot "$OUT/$1.png" > /dev/null 2>&1 || true; }
 LOGS="$OUT/logs"; mkdir -p "$LOGS"
 run() { SIMCTL_CHILD_OS_ACTIVITY_DT_MODE=1 xcrun simctl launch --terminate-running-process --stdout="$LOGS/$1.out" --stderr="$LOGS/$1.err" "$PHONE" "$BID" > /dev/null; }
-run neustart; sleep 25; shot neustart
-xcrun simctl terminate "$PHONE" "$BID" || true; xcrun simctl install "$PHONE" "$APP"; run update; sleep 25; shot update; xcrun simctl terminate "$PHONE" "$BID" || true
+if [ "$VIDEO" != 1 ]; then
+  # Kaltstarts messen: Bridge-Protokoll mit Zeitstempeln, Bilder nach 8, 25 und 60 Sekunden; ab Lauf 4 nach Neuinstallation
+  for N in 1 2 3 4 5; do
+    if [ $N -ge 4 ]; then xcrun simctl uninstall "$PHONE" "$BID" || true; xcrun simctl install "$PHONE" "$APP"; fi
+    echo "Kaltstart $N $(date +%T) Last $(sysctl -n vm.loadavg)"
+    perl -MTime::HiRes=time -e 'printf "%.2f START\n", time' > "$LOGS/kalt$N.txt"
+    (xcrun simctl launch --console-pty --terminate-running-process "$PHONE" "$BID" < /dev/null 2>&1 | perl -MTime::HiRes=time -ne 'BEGIN{$|=1} next if /UIKBRendering|RTILog|cfprefsd/; printf "%.2f %s", time, substr($_,0,300); print "\n" unless /\n$/' >> "$LOGS/kalt$N.txt") &
+    sleep 8; shot kalt$N-08s; sleep 17; shot kalt$N-25s; sleep 35; shot kalt$N-60s
+    xcrun simctl terminate "$PHONE" "$BID" || true; sleep 2
+  done
+fi
 cp "$APP/public/index.html" "$OUT/index.orig"
 inject() { # $1 Modus, $2 Sprache, $3 Geraet
   cp "$OUT/index.orig" "$APP/public/index.html"; { echo "window.DEMO={mode:'$1',lang:'$2'};"; cat "$ROOT/ci/demo.js"; } > "$APP/public/demo.js"
